@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Tap Simulator - Complete</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #ffffff;
+            --main: #000000;
+            --px: 4px;
+            --pixel-size: 4px;
+            --profit-positive: #28ae28;
+            --profit-negative: #ed1c24;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--main);
+            font-family: 'Press Start 2P', cursive;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+            position: relative;
+        }
+
+        /* ДИСКЛЕЙМЕР */
+        #disclaimer-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .disclaimer-box {
+            max-width: 600px;
+            border: 4px solid #ed1c24;
+            padding: 20px;
+            background: #111;
+        }
+
+        .disclaimer-title {
+            color: #ed1c24;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .disclaimer-text {
+            color: #ffcccc;
+            font-size: 7px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .disclaimer-hint {
+            color: #666;
+            font-size: 6px;
+            text-align: center;
+            margin-top: 20px;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ОБУЧЕНИЕ */
+        #tutorial-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(180deg, #f0f0f0 0%, #e0e0e0 100%);
+            z-index: 900;
+            display: none;
+            overflow: hidden;
+        }
+
+        .flying-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 200%;
+            background-image: 
+                repeating-linear-gradient(0deg, 
+                    transparent 0px, 
+                    transparent 50px, 
+                    rgba(0,0,0,0.03) 50px, 
+                    rgba(0,0,0,0.03) 100px);
+            animation: flyUp 20s linear infinite;
+        }
+
+        @keyframes flyUp {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-50%); }
+        }
+
+        .tutorial-dialog {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 400px;
+            background: var(--bg);
+            border: 4px solid var(--main);
+            padding: 20px;
+            box-shadow: 8px 8px 0px rgba(0,0,0,0.2);
+            z-index: 901;
+            transition: opacity 0.3s;
+        }
+
+        .tutorial-text {
+            font-size: 9px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            min-height: 60px;
+        }
+
+        .tutorial-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .tutorial-btn {
+            padding: 12px 20px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            box-shadow: 4px 4px 0px var(--main);
+            transition: transform 0.05s, box-shadow 0.05s;
+            height: auto;
+            min-height: 45px;
+            white-space: normal;
+            line-height: 1.4;
+        }
+
+        .tutorial-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--main);
+        }
+
+        .tutorial-highlight {
+            position: absolute;
+            border: 4px solid #ffca05;
+            box-shadow: 0 0 0 4px rgba(255,202,5,0.3);
+            pointer-events: none;
+            z-index: 902;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .tutorial-arrow {
+            position: absolute;
+            font-size: 30px;
+            color: #ffca05;
+            z-index: 903;
+            filter: drop-shadow(2px 2px 0 #000);
+        }
+
+        /* АНТИ-СПАМ УВЕДОМЛЕНИЕ */
+        .anti-spam-warning {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #000;
+            color: #ed1c24;
+            padding: 20px;
+            border: 4px solid #ed1c24;
+            font-size: 12px;
+            z-index: 10000;
+            text-align: center;
+            animation: fadeOut 2s forwards;
+        }
+
+        @keyframes fadeOut {
+            0%, 70% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Навигационные кнопки */
+        #shop-nav-button, #invest-nav-button, #save-button, #quests-nav-button {
+            position: fixed;
+            top: 10px;
+            height: 40px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 4px 4px 0px var(--main);
+            transition: transform 0.05s, box-shadow 0.05s;
+            z-index: 150;
+            padding: 0 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 55px;
+        }
+
+        #shop-nav-button { right: 5px; width: 55px; }
+        #invest-nav-button { right: 65px; width: 55px; }
+        #save-button { right: 125px; width: 55px; }
+        #quests-nav-button { right: 185px; width: 65px; }
+
+        #game-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 70px 15px 20px 15px;
+        }
+
+        /* Экраны */
+        #shop-screen, #mega-box-screen, #brawler-screen, #invest-screen, #quests-screen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: var(--bg);
+            z-index: 200;
+            overflow-y: auto;
+        }
+
+        #mega-box-screen { overflow: hidden; }
+        #brawler-screen { background: #000; }
+        #invest-screen, #quests-screen { padding: 70px 15px 20px 15px; }
+
+        #ui-container { text-align: center; margin-bottom: 20px; }
+        h1, h2, h3 { font-size: 16px; margin-bottom: 10px; letter-spacing: -1px; }
+        h2 { font-size: 12px; }
+        #score { font-size: 28px; margin: 15px 0; }
+
+        #tap-multiplier { font-size: 10px; margin-top: -8px; color: var(--profit-positive); }
+
+        #tap-button {
+            width: 140px;
+            height: 140px;
+            background-color: var(--bg);
+            border: 8px solid var(--main);
+            box-shadow: 8px 8px 0px var(--main);
+            cursor: pointer;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: transform 0.05s, box-shadow 0.05s;
+            margin: 10px 0;
+        }
+
+        #tap-button:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0px var(--main); }
+        #tap-button.disabled { opacity: 0.5; pointer-events: none; }
+        #tap-button::after { content: "TAP"; font-size: 18px; color: var(--main); }
+
+        .particle {
+            position: absolute;
+            font-size: 18px;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            z-index: 1000;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-80px); opacity: 0; }
+        }
+
+        #buffs-container {
+            margin-top: 20px;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 3px solid var(--main);
+            padding: 8px;
+        }
+
+        .buff-item {
+            font-size: 6px;
+            padding: 6px;
+            margin-bottom: 5px;
+            border: 2px solid var(--main);
+            background: var(--bg);
+        }
+
+        .buff-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .buff-name { font-size: 7px; }
+        .buff-level { background: var(--main); color: var(--bg); padding: 2px 4px; font-size: 5px; }
+
+        .buff-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 4px;
+            margin: 6px 0;
+            text-align: center;
+        }
+
+        .stat { border: 1px solid var(--main); padding: 3px; }
+        .stat-label { font-size: 4px; color: #666; margin-bottom: 2px; }
+        .stat-value { font-size: 6px; }
+
+        .upgrade-btn {
+            width: 100%;
+            padding: 5px;
+            background: var(--bg);
+            border: 2px solid var(--main);
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 5px;
+            box-shadow: 2px 2px 0px var(--main);
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .upgrade-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+        #sound-toggle {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            width: 35px;
+            height: 35px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 3px 3px 0px var(--main);
+            z-index: 100;
+        }
+
+        /* Магазин */
+        #shop-screen { padding: 15px; }
+        #shop-screen header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: var(--px) solid var(--main);
+            margin-bottom: 15px;
+        }
+
+        .shop-title { font-size: 16px; }
+        .currency-container { display: flex; align-items: center; border: var(--px) solid var(--main); padding: 6px 10px; font-size: 10px; }
+        .coin-icon { margin-right: 8px; animation: spin 2s linear infinite; }
+
+        .main-content { display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+
+        .pixel-slot {
+            width: 180px;
+            height: 180px;
+            border: var(--px) solid var(--main);
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .slot-text { font-size: 9px; line-height: 1.5; padding: 8px; }
+        .corner { position: absolute; width: 10px; height: 10px; background: var(--main); }
+        .tl { top: -6px; left: -6px; }
+        .br { bottom: -6px; right: -6px; }
+
+        .quantity-selector { display: flex; align-items: center; justify-content: center; margin-top: 15px; gap: 12px; }
+        .quantity-btn {
+            width: 35px;
+            height: 35px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 3px 3px 0px var(--main);
+        }
+
+        #box-quantity { font-size: 20px; min-width: 40px; text-align: center; }
+        .total-price { margin-top: 12px; font-size: 10px; }
+
+        .action-btn {
+            width: 100%;
+            margin-top: 15px;
+            padding: 10px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            box-shadow: 4px 4px 0px var(--main);
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .action-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px var(--main); }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotateY(0deg); }
+            100% { transform: rotateY(360deg); }
+        }
+
+        /* Биржа */
+        .invest-container { max-width: 500px; margin: 0 auto; }
+        .invest-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .chart-container { border: 3px solid var(--main); background: #f5f5f5; padding: 8px; margin: 12px 0; }
+        #invest-canvas { width: 100%; height: 180px; display: block; background: #f5f5f5; }
+        .chart-labels { display: flex; justify-content: space-between; font-size: 5px; margin-top: 4px; color: #666; }
+        .price-indicator { display: flex; justify-content: space-between; font-size: 7px; margin: 8px 0; padding: 8px; border: 2px solid var(--main); }
+        .profit-display { text-align: center; padding: 12px; border: 3px solid var(--main); margin: 12px 0; }
+        .profit-percent { font-size: 20px; margin: 8px 0; }
+        .profit-amount { font-size: 12px; }
+        .profit-positive { color: var(--profit-positive); }
+        .profit-negative { color: var(--profit-negative); }
+        .invest-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+        .stat-box { border: 3px solid var(--main); padding: 8px; text-align: center; }
+        .invest-controls { display: flex; gap: 8px; margin-top: 12px; }
+        .invest-input {
+            flex: 1;
+            padding: 10px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            text-align: center;
+        }
+        .commission-info { font-size: 7px; color: #666; margin-top: 4px; text-align: center; }
+
+        /* Мегаящик */
+        .stage { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        .pixel-box {
+            position: relative;
+            width: 150px;
+            height: 190px;
+            background-color: var(--main);
+            box-shadow: 
+                calc(var(--pixel-size) * -1) 0 0 0 var(--main),
+                var(--pixel-size) 0 0 0 var(--main),
+                0 calc(var(--pixel-size) * -1) 0 0 var(--main),
+                0 var(--pixel-size) 0 0 var(--main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 18px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .pixel-box::before {
+            content: '';
+            position: absolute;
+            top: 12px; left: 12px; right: 12px; bottom: 55px;
+            background: var(--bg);
+            border: calc(var(--pixel-size) * 2) solid var(--main);
+        }
+
+        .box-text { color: var(--main); font-size: 12px; z-index: 11; }
+        .box-symbol { font-size: 55px; color: var(--main); z-index: 11; }
+
+        .pixel-counter {
+            position: absolute;
+            bottom: -25px;
+            background-color: var(--main);
+            color: var(--bg);
+            padding: 8px 16px;
+            font-size: 18px;
+            box-shadow: 
+                calc(var(--pixel-size) * -1) 0 0 0 var(--main),
+                var(--pixel-size) 0 0 0 var(--main),
+                0 calc(var(--pixel-size) * -1) 0 0 var(--main),
+                0 var(--pixel-size) 0 0 var(--main);
+            z-index: 12;
+        }
+
+        .pixel-particle { position: absolute; background-color: var(--main); width: 7px; height: 7px; pointer-events: none; z-index: 5; }
+
+        @keyframes pixelShake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-3px, 3px); }
+            50% { transform: translate(3px, -3px); }
+            75% { transform: translate(-3px, -3px); }
+        }
+
+        .shake { animation: pixelShake 0.15s linear; }
+        .chaos-flash {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--main);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .inverted { filter: invert(1); }
+
+        /* Боец */
+        .brawler-background {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #fff344 0%, #ffca05 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .rays {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: repeating-conic-gradient(from 0deg, transparent 0deg 15deg, rgba(255,255,255,0.1) 15deg 30deg);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            position: relative;
+            z-index: 2;
+            width: 85%;
+            max-width: 380px;
+            background-color: #00155a;
+            border: 4px solid #000;
+            padding: 18px;
+            color: #fff;
+            text-align: center;
+            box-shadow: 10px 10px 0px rgba(0,0,0,0.2);
+        }
+
+        .brawler-title {
+            font-size: 2em;
+            text-transform: uppercase;
+            margin: 0;
+            -webkit-text-stroke: 1px black;
+        }
+
+        .brawler-rarity { font-size: 1em; margin: 8px 0; font-weight: bold; }
+
+        .brawler-description {
+            font-size: 0.9em;
+            line-height: 1.4;
+            border-top: 2px solid rgba(255,255,255,0.2);
+            padding-top: 15px;
+        }
+
+        .claim-button {
+            margin-top: 25px;
+            padding: 12px 25px;
+            background: #ffca05;
+            border: 3px solid #000;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 5px 5px 0px #000;
+            z-index: 300;
+        }
+
+        .boxes-left {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            background: var(--bg);
+            border: 3px solid var(--main);
+            padding: 8px 12px;
+            font-size: 10px;
+            z-index: 300;
+            box-shadow: 4px 4px 0px var(--main);
+        }
+
+        /* Квесты */
+        .quests-container { width: 100%; max-width: 400px; margin: 0 auto; border: var(--px) solid var(--main); padding: 12px; background: #fff; }
+        .quest-card { border: calc(var(--px) / 2) solid var(--main); padding: 10px; margin-bottom: 15px; position: relative; }
+        .quest-header { font-size: 8px; line-height: 1.3; margin-bottom: 8px; min-height: 28px; }
+        .reward-display { display: flex; align-items: center; gap: 6px; background: #f0f0f0; padding: 6px; margin-bottom: 8px; border: 2px dashed var(--main); }
+        .reward-label { font-size: 6px; color: #666; text-transform: uppercase; }
+        .reward-value { font-size: 8px; color: var(--main); font-weight: bold; }
+        .progress-wrapper { width: 100%; height: 16px; border: 2px solid var(--main); background: #eee; position: relative; margin-bottom: 8px; }
+        .progress-fill { height: 100%; background: var(--main); width: 0%; transition: width 0.4s; }
+        .progress-info { position: absolute; width: 100%; text-align: center; font-size: 7px; top: 4px; mix-blend-mode: difference; color: #fff; }
+
+        .btn-claim {
+            width: 100%;
+            padding: 12px 5px;
+            min-height: 50px;
+            height: auto;
+            font-family: 'Press Start 2P';
+            font-size: 7px;
+            border: var(--px) solid var(--main);
+            background: #ccc;
+            cursor: not-allowed;
+            transition: 0.1s;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+            line-height: 1.3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-claim.ready {
+            background: var(--profit-positive);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #1b7a1b;
+        }
+
+        .btn-claim.done { background: #eee; color: #999; border-color: #999; cursor: default; }
+
+        @media (max-width: 400px) {
+            #shop-nav-button, #invest-nav-button, #save-button, #quests-nav-button {
+                font-size: 5px;
+                min-width: 45px;
+                height: 40px;
+            }
+            #shop-nav-button { right: 3px; width: 45px; }
+            #invest-nav-button { right: 52px; width: 45px; }
+            #save-button { right: 101px; width: 45px; }
+            #quests-nav-button { right: 150px; width: 55px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ДИСКЛЕЙМЕР -->
+    <div id="disclaimer-screen">
+        <div class="disclaimer-box">
+            <div class="disclaimer-title">⚠️ ДИСКЛЕЙМЕР ⚠️</div>
+            <div class="disclaimer-text" id="disclaimer-content"></div>
+            <div class="disclaimer-hint" id="disclaimer-hint">▼ НАЖМИ ПРОБЕЛ ИЛИ ТАПНИ ▼</div>
+        </div>
+    </div>
+
+    <!-- ОБУЧЕНИЕ -->
+    <div id="tutorial-screen">
+        <div class="flying-bg"></div>
+        <div class="tutorial-dialog" id="tutorial-dialog">
+            <div class="tutorial-text" id="tutorial-text"></div>
+            <div class="tutorial-buttons" id="tutorial-buttons">
+                <button class="tutorial-btn" id="tutorial-yes">ДА</button>
+                <button class="tutorial-btn" id="tutorial-no">ПРОПУСТИТЬ</button>
+            </div>
+        </div>
+        <div class="tutorial-highlight" id="tutorial-highlight" style="display:none;"></div>
+        <div class="tutorial-arrow" id="tutorial-arrow" style="display:none;">👇</div>
+    </div>
+
+    <button id="quests-nav-button">📋 КВЕСТЫ</button>
+    <button id="save-button">💾</button>
+    <button id="invest-nav-button">📈 БИРЖА</button>
+    <button id="shop-nav-button">🛒</button>
+    <div id="boxes-left-indicator" class="boxes-left" style="display:none;">📦 0</div>
+
+    <!-- ЭКРАН ИГРЫ -->
+    <div id="game-screen" style="display:none;">
+        <div id="ui-container">
+            <h1>PIXEL COLLECTOR</h1>
+            <div id="score">0</div>
+            <div id="tap-multiplier">×1.0</div>
+        </div>
+
+        <button id="tap-button"></button>
+
+        <div id="buffs-container">
+            <div style="font-size:9px;margin-bottom:8px;">АКТИВНЫЕ БАФФЫ</div>
+            <div id="buffs-list"></div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН МАГАЗИНА -->
+    <div id="shop-screen">
+        <header>
+            <div class="shop-title">SHOP</div>
+            <div class="currency-container">
+                <span class="coin-icon">©</span>
+                <span id="money">0</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="pixel-slot">
+                <div class="corner tl"></div>
+                <div class="corner br"></div>
+                <div class="slot-text">
+                    МЕГАЯЩИК<br>
+                    <span style="font-size:22px;">📦</span><br>
+                    <span style="font-size:7px;">10 000 💰</span>
+                </div>
+            </div>
+
+            <div class="quantity-selector">
+                <button class="quantity-btn" id="qty-minus">-</button>
+                <span id="box-quantity">1</span>
+                <button class="quantity-btn" id="qty-plus">+</button>
+            </div>
+            <div class="total-price">
+                ИТОГО: <span id="total-price">10 000</span> 💰
+            </div>
+
+            <button class="action-btn" id="buy-box-btn">КУПИТЬ</button>
+        </div>
+
+        <button class="action-btn" id="back-from-shop">← НАЗАД</button>
+    </div>
+
+    <!-- ЭКРАН МЕГАЯЩИКА -->
+    <div id="mega-box-screen">
+        <div class="chaos-flash" id="flash"></div>
+        <div class="stage">
+            <div class="pixel-box" id="box">
+                <div class="box-text">MEGA<br>CHAOS</div>
+                <div class="box-symbol">×</div>
+                <div class="pixel-counter" id="counter">7</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН БОЙЦА -->
+    <div id="brawler-screen">
+        <div class="brawler-background">
+            <div class="rays"></div>
+            <div style="display:flex;flex-direction:column;align-items:center;">
+                <div class="info-box">
+                    <h1 class="brawler-title" id="brawler-name">БАФФ</h1>
+                    <div class="brawler-rarity" id="brawler-rarity">Редкость</div>
+                    <div class="brawler-description" id="brawler-desc">Множитель: ×1.0</div>
+                </div>
+                <button class="claim-button" id="claim-brawler-btn">ЗАБРАТЬ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН БИРЖИ -->
+    <div id="invest-screen">
+        <div class="invest-container">
+            <div class="invest-header">
+                <h2>📈 КРИПТО-БИРЖА</h2>
+                <button class="action-btn" id="close-invest" style="width:auto;padding:6px 12px;">← НАЗАД</button>
+            </div>
+
+            <div class="invest-stats">
+                <div class="stat-box">
+                    <div class="stat-label">БАЛАНС</div>
+                    <div class="stat-value" id="invest-balance">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">ВЛОЖЕНО</div>
+                    <div class="stat-value" id="invest-amount">0</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="invest-canvas"></canvas>
+                <div class="chart-labels">
+                    <span>09:30</span>
+                    <span>ВРЕМЯ →</span>
+                    <span>16:00</span>
+                </div>
+            </div>
+
+            <div class="price-indicator">
+                <span>ТЕКУЩАЯ ЦЕНА:</span>
+                <span class="current-price" id="current-price">$100.00</span>
+            </div>
+
+            <div class="profit-display">
+                <div class="stat-label">ПРИБЫЛЬ/УБЫТОК</div>
+                <div class="profit-percent" id="profit-percent">0.00%</div>
+                <div class="profit-amount" id="profit-amount">+0 монет</div>
+            </div>
+
+            <div class="invest-controls">
+                <input type="number" id="invest-input" class="invest-input" placeholder="Сумма" value="1000">
+                <button class="action-btn" id="invest-start" style="flex:1;">СТАРТ</button>
+            </div>
+            <div class="commission-info">⚠️ Комиссия 5% при открытии сделки</div>
+
+            <div class="invest-controls">
+                <button class="action-btn" id="invest-close-deal" style="flex:1; display:none;">ЗАКРЫТЬ СДЕЛКУ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН КВЕСТОВ -->
+    <div id="quests-screen">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+            <h2>📋 КВЕСТЫ ДНЯ</h2>
+            <button class="action-btn" id="close-quests" style="width:auto;padding:6px 12px;">← НАЗАД</button>
+        </div>
+        <div class="quests-container">
+            <div id="quest-list"></div>
+        </div>
+    </div>
+
+    <button id="sound-toggle">🔊</button>
+
+    <script>
+        // ========== ДИСКЛЕЙМЕР ==========
+        const disclaimerText = `Вот дисклеймер —
+Дисклеймер
+
+
+
+Что это такое?
+Данная программа является пиксельным компьютерным симулятором в жанре «кликер» (тапалка). Вся игра построена на вымышленных, ненастоящих цифрах.
+
+Важно знать:
+1) Монеты, ящики, джекпот и инвестиции в игре — НЕНАСТОЯЩИЕ.
+2) Из игры НЕЛЬЗЯ вывести деньги, подарочные карты или что-либо ценное.
+3) В игре НЕТ реальных ставок, лотерей, донатов на азарт, криптовалют или платежей.
+4) «Джекпот» и «инвестиции» — это просто игровая механика (цифры меняются случайным образом для веселья), а не способ заработка.
+5) Единственная механика — нажимать на кнопку, открывать вымышленные ящики и собирать коллекцию картинок (баффов).
+
+Для чего это сделано?
+Для развития внимания, реакции и просто развлечения в кругу друзей / в учебной группе. Игра НЕ является казино, НЕ пропагандирует азартные игры и НЕ имеет реальных финансовых последствий.
+
+Любое сходство с казино, биржей или лотереей — случайно и носит пародийный/игровой характер.`;
+
+        let disclaimerIndex = 0;
+        let disclaimerInterval = null;
+        let audioCtx = null;
+        let disclaimerDone = false;
+
+        function initAudio() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) {}
+        }
+
+        function playBeep() {
+            if (!audioCtx) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.value = 800 + Math.random() * 200;
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch(e) {}
+        }
+
+        function typeDisclaimer() {
+            try {
+                const content = document.getElementById('disclaimer-content');
+                if (disclaimerIndex < disclaimerText.length) {
+                    content.textContent += disclaimerText.charAt(disclaimerIndex);
+                    playBeep();
+                    disclaimerIndex++;
+                } else {
+                    clearInterval(disclaimerInterval);
+                    disclaimerDone = true;
+                    document.getElementById('disclaimer-hint').style.opacity = '1';
+                }
+            } catch(e) {}
+        }
+
+        function skipDisclaimer() {
+            try {
+                if (disclaimerInterval) clearInterval(disclaimerInterval);
+                document.getElementById('disclaimer-content').textContent = disclaimerText;
+                disclaimerDone = true;
+                document.getElementById('disclaimer-hint').style.opacity = '1';
+            } catch(e) {}
+        }
+
+        function closeDisclaimer() {
+            try {
+                document.getElementById('disclaimer-screen').style.display = 'none';
+                initAudio();
+                
+                if (localStorage.getItem('tutorial_done') !== 'true') {
+                    startTutorial();
+                } else {
+                    showGame();
+                }
+            } catch(e) {}
+        }
+
+        // Обработчики для дисклеймера
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.getElementById('disclaimer-screen').style.display !== 'none') {
+                e.preventDefault();
+                if (!disclaimerDone) {
+                    skipDisclaimer();
+                } else {
+                    closeDisclaimer();
+                }
+            }
+        });
+
+        document.getElementById('disclaimer-screen').addEventListener('click', () => {
+            if (!disclaimerDone) {
+                skipDisclaimer();
+            } else {
+                closeDisclaimer();
+            }
+        });
+
+        // ========== ОБУЧЕНИЕ ==========
+        let tutorialStep = 0;
+        const tutorialSteps = [
+            { text: 'ЭТО ТВОЙ ГЛАВНЫЙ ИНСТРУМЕНТ. ТАПАЙ, ЧТОБЫ СТАТЬ БОГАТЫМ!', target: '#tap-button', action: 'tap' },
+            { text: 'ЗДЕСЬ ТЫ МОЖЕШЬ КУПИТЬ БАФФЫ И МЕГАЯЩИКИ', target: '#shop-nav-button', action: 'click' },
+            { text: 'ВЫПОЛНЯЙ ЗАДАНИЯ, ЧТОБЫ ПОЛУЧИТЬ РЕДКИХ БОЙЦОВ И ДЕНЬГИ!', target: '#quests-nav-button', action: 'click' },
+            { text: 'РИСКНИ НА БИРЖЕ, ЕСЛИ ХОЧЕШЬ ВСЁ И СРАЗУ!', target: '#invest-nav-button', action: 'click' }
+        ];
+
+        let tutorialTextIndex = 0;
+        let tutorialInterval = null;
+
+        function startTutorial() {
+            try {
+                document.getElementById('tutorial-screen').style.display = 'block';
+                showTutorialStep(0);
+            } catch(e) {}
+        }
+
+        function typeTutorialText(text) {
+            try {
+                const textEl = document.getElementById('tutorial-text');
+                textEl.textContent = '';
+                tutorialTextIndex = 0;
+                if (tutorialInterval) clearInterval(tutorialInterval);
+                tutorialInterval = setInterval(() => {
+                    if (tutorialTextIndex < text.length) {
+                        textEl.textContent += text.charAt(tutorialTextIndex);
+                        playBeep();
+                        tutorialTextIndex++;
+                    } else {
+                        clearInterval(tutorialInterval);
+                    }
+                }, 30);
+            } catch(e) {}
+        }
+
+        function showTutorialStep(step) {
+            try {
+                tutorialStep = step;
+                const stepData = tutorialSteps[step];
+                
+                document.getElementById('tutorial-buttons').style.display = step === 0 ? 'flex' : 'none';
+                
+                if (step === 0) {
+                    typeTutorialText('ПРОЙТИ ОБУЧЕНИЕ?');
+                    document.getElementById('tutorial-highlight').style.display = 'none';
+                    document.getElementById('tutorial-arrow').style.display = 'none';
+                } else {
+                    typeTutorialText(stepData.text);
+                    
+                    const target = document.querySelector(stepData.target);
+                    if (target) {
+                        const rect = target.getBoundingClientRect();
+                        const highlight = document.getElementById('tutorial-highlight');
+                        highlight.style.display = 'block';
+                        highlight.style.left = (rect.left - 8) + 'px';
+                        highlight.style.top = (rect.top - 8) + 'px';
+                        highlight.style.width = (rect.width + 16) + 'px';
+                        highlight.style.height = (rect.height + 16) + 'px';
+                        
+                        const arrow = document.getElementById('tutorial-arrow');
+                        arrow.style.display = 'block';
+                        arrow.style.left = (rect.left + rect.width / 2 - 15) + 'px';
+                        arrow.style.top = (rect.bottom + 10) + 'px';
+                    }
+                }
+            } catch(e) {}
+        }
+
+        function nextTutorialStep() {
+            if (tutorialStep < tutorialSteps.length - 1) {
+                showTutorialStep(tutorialStep + 1);
+            } else {
+                finishTutorial();
+            }
+        }
+
+        function finishTutorial() {
+            try {
+                document.getElementById('tutorial-screen').style.display = 'none';
+                localStorage.setItem('tutorial_done', 'true');
+                showGame();
+            } catch(e) {}
+        }
+
+        document.getElementById('tutorial-yes').addEventListener('click', () => {
+            showTutorialStep(1);
+        });
+
+        document.getElementById('tutorial-no').addEventListener('click', () => {
+            finishTutorial();
+        });
+
+        document.getElementById('tutorial-screen').addEventListener('click', (e) => {
+            if (tutorialStep > 0 && !e.target.classList.contains('tutorial-btn')) {
+                nextTutorialStep();
+            }
+        });
+
+        // ========== ЗАЩИТА ОТ БЫСТРЫХ КЛИКОВ ==========
+        let tapTimestamps = [];
+        let tapBlocked = false;
+        const MAX_TAPS_PER_SECOND = 20;
+        const BLOCK_DURATION = 2000;
+
+        function showAntiSpamWarning() {
+            const warning = document.createElement('div');
+            warning.className = 'anti-spam-warning';
+            warning.textContent = 'СЛИШКОМ БЫСТРО! ПОДОЖДИ 2 СЕК.';
+            document.body.appendChild(warning);
+            setTimeout(() => warning.remove(), 2000);
+        }
+
+        function checkTapRate() {
+            const now = Date.now();
+            tapTimestamps.push(now);
+            tapTimestamps = tapTimestamps.filter(t => now - t < 1000);
+            
+            if (tapTimestamps.length > MAX_TAPS_PER_SECOND) {
+                tapBlocked = true;
+                showAntiSpamWarning();
+                setTimeout(() => { tapBlocked = false; }, BLOCK_DURATION);
+                return false;
+            }
+            return true;
+        }
+
+        // ========== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ==========
+        let score = 100000;
+        let currentMultiplier = 1.0;
+        let activeBuffs = [];
+        let totalTaps = 0;
+        let isBeginner = !localStorage.getItem('hasPlayedQuest');
+        
+        let pendingReward = { type: null, coins: 0, buff: null };
+        let boxesToOpen = 0;
+        let selectedQuantity = 1;
+        let isAnimating = false;
+        let totalBoxesOpened = 0;
+        let totalInvestProfit = 0;
+
+        // Биржа
+        let investActive = false;
+        let investAmount = 0;
+        let entryPrice = 100;
+        let currentPrice = 100;
+        let priceHistory = [];
+        let priceUpdateInterval = null;
+        const MAX_HISTORY = 100;
+        const COMMISSION_RATE = 0.05;
+
+        // База баффов
+        const buffsDatabase = [
+            {name:"ШЕЛЛИ", rarity:"РЕДКИЙ", color:"#0070ff", multiplier:1.2, baseXP: 100},
+            {name:"НИТА", rarity:"РЕДКИЙ", color:"#0070ff", multiplier:1.2, baseXP: 100},
+            {name:"КОЛЬТ", rarity:"РЕДКИЙ", color:"#0070ff", multiplier:1.2, baseXP: 100},
+            {name:"ПАЙПЕР", rarity:"СВЕРХРЕДКИЙ", color:"#28ae28", multiplier:1.5, baseXP: 200},
+            {name:"МОРТИС", rarity:"ЭПИЧЕСКИЙ", color:"#a030ba", multiplier:2.0, baseXP: 300},
+            {name:"ВОРОН", rarity:"МИФИЧЕСКИЙ", color:"#ed1c24", multiplier:3.5, baseXP: 400},
+            {name:"ЭМБЕР", rarity:"ЛЕГЕНДАРНЫЙ", color:"#ffca05", multiplier:5.0, baseXP:500}
+        ];
+
+        // ========== DOM ЭЛЕМЕНТЫ ==========
+        const gameScreen = document.getElementById('game-screen');
+        const shopScreen = document.getElementById('shop-screen');
+        const megaBoxScreen = document.getElementById('mega-box-screen');
+        const brawlerScreen = document.getElementById('brawler-screen');
+        const investScreen = document.getElementById('invest-screen');
+        const questsScreen = document.getElementById('quests-screen');
+        const shopNavButton = document.getElementById('shop-nav-button');
+        const investNavButton = document.getElementById('invest-nav-button');
+        const questsNavButton = document.getElementById('quests-nav-button');
+        const saveButton = document.getElementById('save-button');
+        const backFromShop = document.getElementById('back-from-shop');
+        const scoreElement = document.getElementById('score');
+        const multiplierElement = document.getElementById('tap-multiplier');
+        const buffsList = document.getElementById('buffs-list');
+        const moneyDisplay = document.getElementById('money');
+        const boxesLeftIndicator = document.getElementById('boxes-left-indicator');
+        const tapButton = document.getElementById('tap-button');
+        const canvas = document.getElementById('invest-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // ========== СОХРАНЕНИЕ И ЗАГРУЗКА ==========
+        function saveGame() {
+            try {
+                localStorage.setItem('score', score);
+                localStorage.setItem('activeBuffs', JSON.stringify(activeBuffs));
+                localStorage.setItem('currentMultiplier', currentMultiplier);
+                localStorage.setItem('totalTaps', totalTaps);
+                localStorage.setItem('totalBoxesOpened', totalBoxesOpened);
+                localStorage.setItem('totalInvestProfit', totalInvestProfit);
+                saveButton.style.background = '#a0ffa0';
+                setTimeout(() => saveButton.style.background = '', 500);
+            } catch(e) {}
+        }
+
+        function loadGame() {
+            try {
+                score = parseInt(localStorage.getItem('score')) || 100000;
+                activeBuffs = JSON.parse(localStorage.getItem('activeBuffs')) || [];
+                currentMultiplier = parseFloat(localStorage.getItem('currentMultiplier')) || 1.0;
+                totalTaps = parseInt(localStorage.getItem('totalTaps')) || 0;
+                totalBoxesOpened = parseInt(localStorage.getItem('totalBoxesOpened')) || 0;
+                totalInvestProfit = parseInt(localStorage.getItem('totalInvestProfit')) || 0;
+            } catch(e) {}
+        }
+
+        // ========== СКРЫТИЕ НАВИГАЦИИ ==========
+        function hideNavButtons() {
+            shopNavButton.style.display = 'none';
+            investNavButton.style.display = 'none';
+            questsNavButton.style.display = 'none';
+            saveButton.style.display = 'none';
+        }
+
+        function showNavButtons() {
+            shopNavButton.style.display = 'flex';
+            investNavButton.style.display = 'flex';
+            questsNavButton.style.display = 'flex';
+            saveButton.style.display = 'flex';
+        }
+
+        // ========== ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ ==========
+        function hideAllScreens() {
+            gameScreen.style.display = 'none';
+            shopScreen.style.display = 'none';
+            megaBoxScreen.style.display = 'none';
+            brawlerScreen.style.display = 'none';
+            investScreen.style.display = 'none';
+            questsScreen.style.display = 'none';
+        }
+
+        function showGame() {
+            try {
+                hideAllScreens();
+                gameScreen.style.display = 'flex';
+                showNavButtons();
+                updateAllUI();
+            } catch(e) {}
+        }
+
+        function showShop() {
+            try {
+                hideAllScreens();
+                shopScreen.style.display = 'block';
+                hideNavButtons();
+                updateQuantityDisplay();
+                updateAllUI();
+            } catch(e) {}
+        }
+
+        function showInvest() {
+            try {
+                hideAllScreens();
+                investScreen.style.display = 'block';
+                hideNavButtons();
+                tapButton.classList.add('disabled');
+                resetChart();
+                updateInvestUI();
+            } catch(e) {}
+        }
+
+        function showQuests() {
+            try {
+                hideAllScreens();
+                questsScreen.style.display = 'block';
+                hideNavButtons();
+                renderQuests();
+            } catch(e) {}
+        }
+
+        function showMegaBox() {
+            try {
+                hideAllScreens();
+                megaBoxScreen.style.display = 'block';
+                hideNavButtons();
+                if (boxesToOpen > 0) {
+                    boxesLeftIndicator.style.display = 'block';
+                    boxesLeftIndicator.innerHTML = `📦 ${boxesToOpen}`;
+                }
+                initMegaBox();
+            } catch(e) {}
+        }
+
+        function showBrawler(buff) {
+            try {
+                hideAllScreens();
+                brawlerScreen.style.display = 'block';
+                hideNavButtons();
+                document.getElementById('brawler-name').textContent = buff.name;
+                document.getElementById('brawler-rarity').textContent = buff.rarity;
+                document.getElementById('brawler-rarity').style.color = buff.color;
+                document.getElementById('brawler-desc').innerHTML = `Множитель: ×${buff.multiplier.toFixed(1)}<br>Прочность: ${buff.xp} тапов`;
+            } catch(e) {}
+        }
+
+        function showCoinsReward(coins, isJackpot = false) {
+            try {
+                hideAllScreens();
+                brawlerScreen.style.display = 'block';
+                hideNavButtons();
+                document.getElementById('brawler-name').textContent = isJackpot ? '🎰 ДЖЕКПОТ!' : 'МОНЕТЫ';
+                document.getElementById('brawler-rarity').textContent = isJackpot ? 'ЛЕГЕНДАРНЫЙ' : 'НАГРАДА';
+                document.getElementById('brawler-rarity').style.color = '#ffca05';
+                document.getElementById('brawler-desc').innerHTML = `+${coins} монет`;
+            } catch(e) {}
+        }
+
+        // ========== БИРЖА ==========
+        function resetChart() {
+            try {
+                priceHistory = [];
+                currentPrice = 100;
+                for (let i = 0; i < 50; i++) priceHistory.push(100 + (Math.random() - 0.5) * 10);
+                drawChart();
+            } catch(e) {}
+        }
+
+        function applyPriceChange() {
+            const isIncrease = Math.random() > 0.51;
+            const volatility = 0.08;
+            let change = isIncrease ? currentPrice * volatility * Math.random() : -currentPrice * volatility * Math.random();
+            if (Math.random() < 0.03) change *= 3;
+            currentPrice += change;
+            if (currentPrice < 1) currentPrice = 1;
+            if (currentPrice > 1000) currentPrice = 1000;
+            return currentPrice;
+        }
+
+        function updatePrice() {
+            try {
+                applyPriceChange();
+                priceHistory.push(currentPrice);
+                if (priceHistory.length > MAX_HISTORY) priceHistory.shift();
+                drawChart();
+                updateInvestUI();
+            } catch(e) {}
+        }
+
+        function drawChart() {
+            try {
+                if (!canvas || priceHistory.length < 2) return;
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                const w = canvas.width, h = canvas.height;
+                const padding = { top: 15, bottom: 25, left: 40, right: 15 };
+                ctx.clearRect(0, 0, w, h);
+                
+                ctx.strokeStyle = '#ddd';
+                ctx.lineWidth = 0.5;
+                for (let i = 0; i <= 4; i++) {
+                    const y = padding.top + (h - padding.top - padding.bottom) * (i / 4);
+                    ctx.beginPath();
+                    ctx.moveTo(padding.left, y);
+                    ctx.lineTo(w - padding.right, y);
+                    ctx.stroke();
+                }
+                
+                const minPrice = Math.min(...priceHistory) * 0.95;
+                const maxPrice = Math.max(...priceHistory) * 1.05;
+                const priceRange = maxPrice - minPrice;
+                
+                const isProfit = currentPrice >= entryPrice;
+                ctx.beginPath();
+                ctx.strokeStyle = isProfit ? 'var(--profit-positive)' : 'var(--profit-negative)';
+                ctx.lineWidth = 2;
+                
+                priceHistory.forEach((price, i) => {
+                    const x = padding.left + (w - padding.left - padding.right) * (i / (priceHistory.length - 1));
+                    const y = padding.top + (h - padding.top - padding.bottom) * (1 - (price - minPrice) / priceRange);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+                
+                ctx.lineTo(padding.left + (w - padding.left - padding.right), h - padding.bottom);
+                ctx.lineTo(padding.left, h - padding.bottom);
+                ctx.closePath();
+                ctx.fillStyle = isProfit ? 'rgba(40, 174, 40, 0.1)' : 'rgba(237, 28, 36, 0.1)';
+                ctx.fill();
+            } catch(e) {}
+        }
+
+        function updateInvestUI() {
+            try {
+                document.getElementById('invest-balance').textContent = Math.floor(score);
+                document.getElementById('current-price').textContent = `$${currentPrice.toFixed(2)}`;
+                if (investActive) {
+                    document.getElementById('invest-amount').textContent = investAmount;
+                    const profit = investAmount * (currentPrice - entryPrice) / entryPrice;
+                    const profitPercent = ((currentPrice - entryPrice) / entryPrice) * 100;
+                    const percentElement = document.getElementById('profit-percent');
+                    const amountElement = document.getElementById('profit-amount');
+                    percentElement.textContent = `${profitPercent >= 0 ? '+' : ''}${profitPercent.toFixed(2)}%`;
+                    amountElement.textContent = `${profit >= 0 ? '+' : ''}${Math.floor(profit)} монет`;
+                    const isPositive = profitPercent >= 0;
+                    percentElement.className = 'profit-percent ' + (isPositive ? 'profit-positive' : 'profit-negative');
+                    amountElement.className = 'profit-amount ' + (isPositive ? 'profit-positive' : 'profit-negative');
+                } else {
+                    document.getElementById('invest-amount').textContent = '0';
+                    document.getElementById('profit-percent').textContent = '0.00%';
+                    document.getElementById('profit-amount').textContent = '+0 монет';
+                }
+            } catch(e) {}
+        }
+
+        function startTrading() {
+            try {
+                const amount = parseInt(document.getElementById('invest-input').value);
+                if (amount > 0 && amount <= score) {
+                    const commission = Math.floor(amount * COMMISSION_RATE);
+                    score -= amount;
+                    investAmount = amount - commission;
+                    entryPrice = currentPrice;
+                    investActive = true;
+                    document.getElementById('invest-start').style.display = 'none';
+                    document.getElementById('invest-input').disabled = true;
+                    document.getElementById('invest-close-deal').style.display = 'block';
+                    if (priceUpdateInterval) clearInterval(priceUpdateInterval);
+                    priceUpdateInterval = setInterval(updatePrice, 200);
+                    updateInvestUI();
+                    updateAllUI();
+                }
+            } catch(e) {}
+        }
+
+        function closeDeal() {
+            try {
+                if (!investActive) return;
+                if (priceUpdateInterval) clearInterval(priceUpdateInterval);
+                const profit = investAmount * (currentPrice - entryPrice) / entryPrice;
+                score += investAmount + profit;
+                if (score < 0) score = 0;
+                
+                totalInvestProfit += Math.floor(profit);
+                localStorage.setItem('totalInvestProfit', totalInvestProfit);
+                addQuestProgress('invest', Math.floor(profit));
+                
+                investAmount = 0;
+                investActive = false;
+                document.getElementById('invest-start').style.display = 'block';
+                document.getElementById('invest-close-deal').style.display = 'none';
+                document.getElementById('invest-input').disabled = false;
+                updateInvestUI();
+                updateAllUI();
+                saveGame();
+            } catch(e) {}
+        }
+
+        // ========== МЕГАЯЩИК ==========
+        let megaBoxInstance = { items: 7, box: null, counter: null, flash: null };
+
+        function initMegaBox() {
+            try {
+                megaBoxInstance.items = 7;
+                megaBoxInstance.box = document.getElementById('box');
+                megaBoxInstance.counter = document.getElementById('counter');
+                megaBoxInstance.flash = document.getElementById('flash');
+                megaBoxInstance.counter.innerText = '7';
+                megaBoxInstance.counter.style.backgroundColor = 'var(--main)';
+                megaBoxInstance.counter.style.color = 'var(--bg)';
+                megaBoxInstance.box.style.transform = 'scale(1) rotate(0deg)';
+                isAnimating = false;
+                
+                megaBoxInstance.box.onclick = function() {
+                    if (megaBoxInstance.items > 1) {
+                        megaBoxInstance.items--;
+                        megaBoxInstance.counter.innerText = megaBoxInstance.items;
+                        megaBoxInstance.box.classList.add('shake');
+                        setTimeout(() => megaBoxInstance.box.classList.remove('shake'), 150);
+                        createPixelParticles();
+                        if (!isAnimating) {
+                            isAnimating = true;
+                            document.body.classList.add('inverted');
+                            setTimeout(() => { document.body.classList.remove('inverted'); isAnimating = false; }, 40);
+                        }
+                    } else {
+                        triggerPixelDrop();
+                    }
+                };
+            } catch(e) {}
+        }
+
+        function createPixelParticles() {
+            try {
+                for (let i = 0; i < 12; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'pixel-particle';
+                    const boxRect = megaBoxInstance.box.getBoundingClientRect();
+                    p.style.left = (boxRect.left + boxRect.width / 2) + 'px';
+                    p.style.top = (boxRect.top + boxRect.height / 2) + 'px';
+                    const angle = (Math.PI * 2 / 12) * i;
+                    const dist = 100 + Math.random() * 100;
+                    p.animate([
+                        { transform: 'translate(0, 0)', opacity: 1 },
+                        { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`, opacity: 0 }
+                    ], { duration: 400 }).onfinish = () => p.remove();
+                    document.body.appendChild(p);
+                }
+            } catch(e) {}
+        }
+
+        function triggerPixelDrop() {
+            try {
+                megaBoxInstance.counter.innerText = '!!!';
+                megaBoxInstance.counter.style.backgroundColor = '#fff';
+                megaBoxInstance.counter.style.color = '#000';
+                megaBoxInstance.flash.style.opacity = '1';
+                if (!isAnimating) { isAnimating = true; document.body.classList.add('inverted'); }
+                megaBoxInstance.box.style.transform = 'scale(0) rotate(180deg)';
+                
+                totalBoxesOpened++;
+                localStorage.setItem('totalBoxesOpened', totalBoxesOpened);
+                addQuestProgress('boxes', 1);
+                
+                setTimeout(() => {
+                    megaBoxInstance.flash.style.opacity = '0';
+                    document.body.classList.remove('inverted');
+                    isAnimating = false;
+                    
+                    const isJackpot = Math.random() < 0.05;
+                    if (isJackpot) {
+                        pendingReward = { type: 'coins', coins: 50000, buff: null };
+                        showCoinsReward(50000, true);
+                    } else {
+                        const isCoins = Math.random() < 0.5;
+                        if (isCoins) {
+                            const coins = Math.floor(Math.pow(Math.random(), 3) * 25000);
+                            pendingReward = { type: 'coins', coins: coins, buff: null };
+                            showCoinsReward(coins);
+                        } else {
+                            const buff = getRandomBuff();
+                            pendingReward = { type: 'buff', coins: 0, buff: buff };
+                            showBrawler(buff);
+                        }
+                    }
+                    
+                    megaBoxInstance.items = 7;
+                    megaBoxInstance.counter.innerText = '7';
+                    megaBoxInstance.counter.style.backgroundColor = 'var(--main)';
+                    megaBoxInstance.counter.style.color = 'var(--bg)';
+                    megaBoxInstance.box.style.transform = 'scale(1) rotate(0deg)';
+                }, 500);
+            } catch(e) {}
+        }
+
+        function getRandomBuff() {
+            const r = Math.random();
+            let targetRarity;
+            if (r < 0.5) targetRarity = "РЕДКИЙ";
+            else if (r < 0.75) targetRarity = "СВЕРХРЕДКИЙ";
+            else if (r < 0.9) targetRarity = "ЭПИЧЕСКИЙ";
+            else if (r < 0.97) targetRarity = "МИФИЧЕСКИЙ";
+            else targetRarity = "ЛЕГЕНДАРНЫЙ";
+            
+            const available = buffsDatabase.filter(b => b.rarity === targetRarity);
+            const selected = {...available[Math.floor(Math.random() * available.length)]};
+            selected.xp = selected.baseXP;
+            selected.level = 1;
+            selected.baseMultiplier = selected.multiplier;
+            return selected;
+        }
+
+        // ========== КНОПКА ЗАБРАТЬ ==========
+        function claimReward() {
+            try {
+                if (pendingReward.type === 'coins') {
+                    score += pendingReward.coins;
+                } else if (pendingReward.type === 'buff' && pendingReward.buff) {
+                    activeBuffs.push(pendingReward.buff);
+                    updateMultiplier();
+                    addQuestProgress('collect', 1);
+                }
+                
+                pendingReward = { type: null, coins: 0, buff: null };
+                
+                updateBuffsList();
+                updateAllUI();
+                saveGame();
+                
+                brawlerScreen.style.display = 'none';
+                
+                if (boxesToOpen > 0) {
+                    boxesToOpen--;
+                    boxesLeftIndicator.innerHTML = `📦 ${boxesToOpen}`;
+                    if (boxesToOpen > 0) {
+                        showMegaBox();
+                    } else {
+                        boxesLeftIndicator.style.display = 'none';
+                        showGame();
+                    }
+                } else {
+                    boxesLeftIndicator.style.display = 'none';
+                    showGame();
+                }
+            } catch(e) {}
+        }
+
+        // ========== МАГАЗИН ==========
+        function updateQuantityDisplay() {
+            document.getElementById('box-quantity').textContent = selectedQuantity;
+            document.getElementById('total-price').textContent = (selectedQuantity * 10000).toLocaleString();
+        }
+
+        // ========== ПРОКАЧКА ==========
+        function upgradeBuff(index) {
+            try {
+                const buff = activeBuffs[index];
+                const upgradeCost = Math.floor(500 * (buff.level || 1) * 1.5);
+                if (score >= upgradeCost) {
+                    score -= upgradeCost;
+                    addQuestProgress('upgrade', 1);
+                    addQuestProgress('spend', upgradeCost);
+                    
+                    buff.level = (buff.level || 1) + 1;
+                    buff.multiplier = buff.baseMultiplier * (1 + (buff.level - 1) * 0.15);
+                    updateMultiplier();
+                    updateBuffsList();
+                    updateAllUI();
+                    saveGame();
+                }
+            } catch(e) {}
+        }
+
+        function updateMultiplier() {
+            currentMultiplier = activeBuffs.reduce((acc, buff) => acc * buff.multiplier, 1.0);
+            multiplierElement.innerText = `×${currentMultiplier.toFixed(1)}`;
+            addQuestProgress('multiplier', currentMultiplier);
+        }
+
+        function updateBuffsList() {
+            try {
+                buffsList.innerHTML = '';
+                activeBuffs.forEach((buff, index) => {
+                    const upgradeCost = Math.floor(500 * (buff.level || 1) * 1.5);
+                    const canUpgrade = score >= upgradeCost;
+                    const div = document.createElement('div');
+                    div.className = 'buff-item';
+                    div.innerHTML = `
+                        <div class="buff-header">
+                            <span class="buff-name" style="color:${buff.color}">${buff.name}</span>
+                            <span class="buff-level">УР.${buff.level || 1}</span>
+                        </div>
+                        <div class="buff-stats">
+                            <div class="stat"><div class="stat-label">МНОЖ.</div><div class="stat-value">×${buff.multiplier.toFixed(1)}</div></div>
+                            <div class="stat"><div class="stat-label">XP</div><div class="stat-value">${buff.xp}/${buff.baseXP}</div></div>
+                            <div class="stat"><div class="stat-label">СЛ.УР.</div><div class="stat-value">${upgradeCost}</div></div>
+                        </div>
+                        <button class="upgrade-btn ${!canUpgrade ? 'disabled' : ''}" onclick="upgradeBuff(${index})">⬆ ПРОКАЧАТЬ</button>
+                    `;
+                    buffsList.appendChild(div);
+                });
+            } catch(e) {}
+        }
+
+        window.upgradeBuff = upgradeBuff;
+
+        function updateAllUI() {
+            try {
+                scoreElement.innerText = Math.floor(score);
+                if (moneyDisplay) moneyDisplay.innerText = Math.floor(score);
+            } catch(e) {}
+        }
+
+        function createParticle(x, y, value) {
+            try {
+                const p = document.createElement('div');
+                p.innerText = `+${value.toFixed(1)}`;
+                p.className = 'particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 600);
+            } catch(e) {}
+        }
+
+        // ========== КВЕСТЫ ==========
+        const questPool = [
+            { id: 'taps1', text: 'Натапай {goal} раз', goal: 50, reward: 1500, type: 'taps' },
+            { id: 'taps2', text: 'Натапай {goal} раз', goal: 100, reward: 3000, type: 'taps' },
+            { id: 'taps3', text: 'Натапай {goal} раз', goal: 200, reward: 5000, type: 'taps' },
+            { id: 'taps4', text: 'Натапай {goal} раз', goal: 500, reward: 10000, type: 'taps' },
+            { id: 'boxes1', text: 'Открой {goal} ящик', goal: 1, reward: 3000, type: 'boxes' },
+            { id: 'boxes2', text: 'Открой {goal} ящика', goal: 3, reward: 8000, type: 'boxes' },
+            { id: 'boxes3', text: 'Открой {goal} ящиков', goal: 5, reward: 15000, type: 'boxes' },
+            { id: 'boxes4', text: 'Открой {goal} ящиков', goal: 10, reward: 25000, type: 'boxes' },
+            { id: 'invest1', text: 'Заработай {goal} на бирже', goal: 500, reward: 2500, type: 'invest' },
+            { id: 'invest2', text: 'Заработай {goal} на бирже', goal: 1500, reward: 5000, type: 'invest' },
+            { id: 'invest3', text: 'Заработай {goal} на бирже', goal: 3000, reward: 10000, type: 'invest' },
+            { id: 'invest4', text: 'Заработай {goal} на бирже', goal: 5000, reward: 15000, type: 'invest' },
+            { id: 'upgrade1', text: 'Прокачай бафф {goal} раз', goal: 1, reward: 2000, type: 'upgrade' },
+            { id: 'upgrade2', text: 'Прокачай бафф {goal} раза', goal: 3, reward: 5000, type: 'upgrade' },
+            { id: 'upgrade3', text: 'Прокачай бафф {goal} раз', goal: 5, reward: 8000, type: 'upgrade' },
+            { id: 'collect1', text: 'Собери {goal} баффов', goal: 3, reward: 4000, type: 'collect' },
+            { id: 'collect2', text: 'Собери {goal} баффов', goal: 5, reward: 7000, type: 'collect' },
+            { id: 'collect3', text: 'Собери {goal} баффов', goal: 10, reward: 12000, type: 'collect' },
+            { id: 'spend1', text: 'Потрать {goal} монет', goal: 20000, reward: 5000, type: 'spend' },
+            { id: 'spend2', text: 'Потрать {goal} монет', goal: 50000, reward: 10000, type: 'spend' },
+            { id: 'spend3', text: 'Потрать {goal} монет', goal: 100000, reward: 20000, type: 'spend' },
+            { id: 'multiplier1', text: 'Достигни множителя ×{goal}', goal: 3, reward: 5000, type: 'multiplier' },
+            { id: 'multiplier2', text: 'Достигни множителя ×{goal}', goal: 5, reward: 8000, type: 'multiplier' },
+            { id: 'multiplier3', text: 'Достигни множителя ×{goal}', goal: 10, reward: 15000, type: 'multiplier' }
+        ];
+
+        let currentQuests = [];
+
+        function initQuests() {
+            try {
+                const today = new Date().toLocaleDateString();
+                const savedDate = localStorage.getItem('quests_date');
+                const savedQuests = localStorage.getItem('active_quests');
+                
+                if (savedDate === today && savedQuests) {
+                    currentQuests = JSON.parse(savedQuests);
+                } else {
+                    generateDailyQuests();
+                }
+            } catch(e) {}
+        }
+
+        function generateDailyQuests() {
+            try {
+                const shuffled = [...questPool].sort(() => Math.random() - 0.5);
+                const selected = [];
+                const usedTypes = new Set();
+                
+                for (let q of shuffled) {
+                    if (selected.length >= 3) break;
+                    if (!usedTypes.has(q.type) || q.type === 'taps') {
+                        selected.push({...q, current: 0, claimed: false});
+                        usedTypes.add(q.type);
+                    }
+                }
+                
+                currentQuests = selected;
+                localStorage.setItem('quests_date', new Date().toLocaleDateString());
+                saveQuests();
+            } catch(e) {}
+        }
+
+        function saveQuests() {
+            try {
+                localStorage.setItem('active_quests', JSON.stringify(currentQuests));
+            } catch(e) {}
+        }
+
+        function addQuestProgress(type, amount = 1) {
+            try {
+                let changed = false;
+                currentQuests.forEach(q => {
+                    if (q.claimed) return;
+                    if (q.type === type || (type === 'taps' && q.type === 'taps')) {
+                        q.current = Math.min(q.current + amount, q.goal);
+                        changed = true;
+                    } else if (type === 'multiplier' && q.type === 'multiplier') {
+                        q.current = currentMultiplier;
+                        changed = true;
+                    }
+                });
+                if (changed) {
+                    saveQuests();
+                    if (questsScreen.style.display === 'block') renderQuests();
+                }
+            } catch(e) {}
+        }
+
+        function renderQuests() {
+            try {
+                const list = document.getElementById('quest-list');
+                if (!list) return;
+                list.innerHTML = '';
+                const isFirstQuest = isBeginner && currentQuests.length > 0;
+
+                currentQuests.forEach((q, i) => {
+                    const perc = Math.min(100, (q.current / q.goal) * 100);
+                    const isReady = q.current >= q.goal && !q.claimed;
+                    let displayReward = `${q.reward} 💰`;
+                    let isMegaBoxReward = false;
+                    
+                    if (isFirstQuest && i === 0 && !q.claimed) {
+                        displayReward = '1 📦 МЕГАЯЩИК';
+                        isMegaBoxReward = true;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = 'quest-card';
+                    card.innerHTML = `
+                        <div class="quest-header">${q.text.replace('{goal}', q.goal)}</div>
+                        <div class="reward-display">
+                            <span class="reward-label">Награда:</span>
+                            <span class="reward-value">${displayReward}</span>
+                        </div>
+                        <div class="progress-wrapper">
+                            <div class="progress-fill" style="width: ${perc}%"></div>
+                            <div class="progress-info">${Math.min(q.current, q.goal)}/${q.goal}</div>
+                        </div>
+                        <button class="btn-claim ${isReady ? 'ready' : ''} ${q.claimed ? 'done' : ''}" 
+                                onclick="window.claimQuest(${i}, ${isMegaBoxReward})">
+                            ${q.claimed ? 'ЗАБРАНО' : (isReady ? 'ЗАБРАТЬ' : 'В ПРОЦЕССЕ')}
+                        </button>
+                    `;
+                    list.appendChild(card);
+                });
+            } catch(e) {}
+        }
+
+        window.claimQuest = function(index, isMegaBox) {
+            try {
+                const q = currentQuests[index];
+                if (q.current < q.goal || q.claimed) return;
+
+                if (isBeginner && index === 0) {
+                    isBeginner = false;
+                    localStorage.setItem('hasPlayedQuest', 'true');
+                    boxesToOpen = 1;
+                    q.claimed = true;
+                    saveQuests();
+                    renderQuests();
+                    showMegaBox();
+                } else {
+                    if (Math.random() < 0.05) {
+                        boxesToOpen++;
+                    } else {
+                        score += q.reward;
+                    }
+                    q.claimed = true;
+                    saveQuests();
+                    renderQuests();
+                    updateAllUI();
+                    saveGame();
+                }
+            } catch(e) {}
+        };
+
+        // ========== ИГРОВОЙ ЦИКЛ С ЗАЩИТОЙ ==========
+        function handleTap(e) {
+            try {
+                if (gameScreen.style.display !== 'flex') return;
+                if (tapBlocked) return;
+                if (!checkTapRate()) return;
+                
+                const tapValue = currentMultiplier;
+                score += tapValue;
+                totalTaps++;
+                localStorage.setItem('totalTaps', totalTaps);
+                addQuestProgress('taps', 1);
+                
+                let changed = false;
+                activeBuffs = activeBuffs.filter(b => { b.xp--; if (b.xp <= 0) changed = true; return b.xp > 0; });
+                if (changed) updateMultiplier();
+                updateBuffsList();
+                updateAllUI();
+                
+                const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+                const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+                createParticle(clientX, clientY, tapValue);
+                
+                if (totalTaps % 10 === 0) saveGame();
+            } catch(e) {}
+        }
+
+        tapButton.addEventListener('mousedown', handleTap);
+        tapButton.addEventListener('touchstart', (e) => { e.preventDefault(); handleTap(e); });
+
+        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        document.getElementById('qty-plus').addEventListener('click', () => { selectedQuantity++; updateQuantityDisplay(); });
+        document.getElementById('qty-minus').addEventListener('click', () => { if (selectedQuantity > 1) selectedQuantity--; updateQuantityDisplay(); });
+        document.getElementById('buy-box-btn').addEventListener('click', () => {
+            try {
+                const cost = selectedQuantity * 10000;
+                if (score >= cost) { score -= cost; addQuestProgress('spend', cost); boxesToOpen = selectedQuantity; updateAllUI(); saveGame(); showMegaBox(); }
+            } catch(e) {}
+        });
+        document.getElementById('claim-brawler-btn').addEventListener('click', claimReward);
+        shopNavButton.addEventListener('click', showShop);
+        investNavButton.addEventListener('click', showInvest);
+        questsNavButton.addEventListener('click', showQuests);
+        saveButton.addEventListener('click', saveGame);
+        backFromShop.addEventListener('click', showGame);
+        document.getElementById('close-invest').addEventListener('click', () => { try { if (investActive) closeDeal(); tapButton.classList.remove('disabled'); showGame(); } catch(e) {} });
+        document.getElementById('close-quests').addEventListener('click', showGame);
+        document.getElementById('invest-start').addEventListener('click', startTrading);
+        document.getElementById('invest-close-deal').addEventListener('click', closeDeal);
+
+        loadGame();
+        initQuests();
+        updateAllUI();
+        updateBuffsList();
+        
+        // Запускаем дисклеймер при загрузке
+        disclaimerInterval = setInterval(typeDisclaimer, 20);
+        
+        // Игра скрыта до закрытия дисклеймера
+        gameScreen.style.display = 'none';
+    </script>
+</body>
+</html>
